@@ -1,0 +1,67 @@
+Project Title: Multi-Lingual Healthcare Chatbot (Gemini-Powered)
+
+Role: Act as a Senior Python Developer. Build a complete, production-ready web application using Streamlit and the Google Gemini API.
+
+Project Goal: Create a healthcare-focused chatbot that strictly adheres to medical topics, refuses non-medical queries, supports multiple languages, and features a modern, high-quality user interface.
+
+Key Features & Requirements:
+
+Tech Stack:
+
+Language: Python
+
+Framework: Streamlit (for the web interface)
+
+AI Provider: google-generativeai library.
+
+Configuration: Use st.secrets to handle the GEMINI_API_KEY securely.
+
+Core AI Logic (The "Brain"):
+
+Initialize the Gemini model.
+
+Strict Domain Guardrails: Implement a robust System Instruction. The bot must:
+
+Act only as a healthcare assistant.
+
+If a user asks a non-healthcare question (e.g., "Who won the World Cup?" or "Write code for me"), politely refuse and redirect them to health topics.
+
+Multilingual Support: Automatically detect the language of the user's input and respond in the same language (e.g., if asked in Spanish, reply in Spanish).
+
+Safety: Every response must end with a small footer or note stating: "Disclaimer: This is an AI assistant. This is not professional medical advice. Please consult a doctor for serious concerns."
+
+User Interface (UI/UX):
+
+Visual Style: Use custom CSS to make it "eye-catching" and professional (e.g., a blue/teal medical color palette, rounded chat bubbles, clean fonts).
+
+Navigation: Use the Streamlit Sidebar for navigation with two tabs/pages:
+
+Chat: The main interface.
+
+About Us: A visually appealing section describing the bot's purpose and the technology used.
+
+Chat Interface: maintain a chat history (using st.session_state) so the user can see previous messages in the conversation.
+
+File Structure Needed:
+
+main.py: The application logic.
+
+requirements.txt: Must include streamlit, google-generativeai, and any other dependencies.
+
+.replit: Configuration file (if necessary).
+
+Step-by-Step Implementation Plan:
+
+Set up the environment and imports.
+
+Configure the page layout and custom CSS.
+
+Initialize the Gemini API client.
+
+Define the prompt engineering/system instructions.
+
+Build the Sidebar logic.
+
+Build the Chat interface with history management.
+
+Specific Instruction for Replit: Please write the full code for main.py and requirements.txt. Ensure the code handles errors gracefully (e.g., if the API key is missing).
