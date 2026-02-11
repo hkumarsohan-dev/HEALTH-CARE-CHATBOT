@@ -6,13 +6,16 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 
 // Initialize Gemini AI
-const ai = new GoogleGenAI({
-  apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
-  httpOptions: {
-    apiVersion: "",
-    baseUrl: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
-  },
-});
+let ai: any;
+if (process.env.AI_INTEGRATIONS_GEMINI_API_KEY) {
+  ai = new GoogleGenAI({
+    apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
+    httpOptions: {
+      apiVersion: "",
+      baseUrl: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
+    },
+  });
+}
 
 const SYSTEM_INSTRUCTION = `
 You are a specialized Healthcare Assistant Chatbot. Your role is to assist users with healthcare-related queries.
@@ -74,48 +77,58 @@ export async function registerRoutes(
       // 1. Save user message
       await storage.createMessage(conversationId, "user", content);
 
-      // 2. Get history
-      const messages = await storage.getMessagesByConversation(conversationId);
-      
-      // Convert to Gemini format
-      // Note: Gemini API expects history to alternate User/Model. 
-      // We'll filter and map correctly.
-      const history = messages
-        .filter(m => m.role !== "system") // Filter out system if we stored it (we don't here)
-        .map(m => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        }));
+      // Check if API key is present
+      const apiKey = process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
 
-      // 3. Prepare System Instruction
-      // Gemini 1.5/Pro supports system instructions.
-      // We pass it in the model config or prepended to history. 
-      // Replit AI integration uses `generateContentStream`. 
-      // We can prepend the system instruction as the first part or use systemInstruction parameter if supported.
-      // The @google/genai SDK v0.1+ supports `systemInstruction`.
-      
-      const model = "gemini-2.5-flash"; // Or 'gemini-2.5-pro' for better reasoning
+      let fullResponse = "";
 
       // Set up SSE
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const stream = await ai.models.generateContentStream({
-        model: model,
-        contents: history,
-        config: {
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        },
-      });
+      if (!apiKey) {
+        // MOCK RESPONSE
+        const mockResponse = "I am currently running in review mode without a Gemini API key. Please add a valid key to .env to enable real AI responses. I am a healthcare assistant.";
 
-      let fullResponse = "";
+        // Simulate streaming
+        const chunks = mockResponse.split(" ");
+        for (const chunk of chunks) {
+          fullResponse += chunk + " ";
+          res.write(`data: ${JSON.stringify({ content: chunk + " " })}\n\n`);
+          await new Promise(resolve => setTimeout(resolve, 50)); // Artificial delay
+        }
 
-      for await (const chunk of stream) {
-        const content = chunk.text || "";
-        if (content) {
-          fullResponse += content;
-          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+      } else {
+        // REAL GEMINI RESPONSE
+
+        // 2. Get history
+        const messages = await storage.getMessagesByConversation(conversationId);
+
+        // Convert to Gemini format
+        const history = messages
+          .filter(m => m.role !== "system")
+          .map(m => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          }));
+
+        const model = "gemini-2.0-flash"; // Updated model name
+
+        const stream = await ai.models.generateContentStream({
+          model: model,
+          contents: history,
+          config: {
+            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          },
+        });
+
+        for await (const chunk of stream) {
+          const content = chunk.text || "";
+          if (content) {
+            fullResponse += content;
+            res.write(`data: ${JSON.stringify({ content })}\n\n`);
+          }
         }
       }
 
